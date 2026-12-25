@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swallow Your Pride</title>
-<meta name="claude:search" content="A cute single-player life sim about finding a job. You guide Juno, a game artist laid off two years ago, through twelve months of forced choices, cafe shifts, skill building and job applications while managing savings, energy and pride. Strawberry pink illustrated scenes with a chibi character and a cat. Decision game, visual novel, job hunt simulator with seven job endings.">
+<meta name="claude:search" content="A cute single-player life sim about finding a job. You guide Ray, a permanently tired game artist in Los Angeles laid off two years ago, through twelve months of humbling forced choices, including moving back in with his parents in Atlanta, cafe shifts, skill building and job applications while managing savings, energy and pride. Strawberry pink illustrated scenes with a chibi character and a cat. Decision game, visual novel, job hunt simulator with seven job endings.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--pink:#ffb9ca;--deep:#e8446f;--ink:#2d2558;--soft:#665d8c;--butter:#ffd95e;--milk:#fffafc;--line:#f3d3df;--pale:#ffeaf0}
@@ -86,8 +86,8 @@ button.go:disabled{background:#f3f0f6;box-shadow:none}
 </head>
 <body>
 <div id="app">
- <header id="hud" aria-label="Juno's status"></header>
- <main><section id="scene" aria-label="Juno"></section><section id="panel"></section></main>
+ <header id="hud" aria-label="Ray's status"></header>
+ <main><section id="scene" aria-label="Ray"></section><section id="panel"></section></main>
 </div>
 <script>
 {
@@ -96,71 +96,89 @@ const NAME={$:'Savings',en:'Energy',pr:'Pride',po:'Portfolio',to:'New tools',co:
 const cash=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US');
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 
-/* One forced decision opens each month. fx = effects, need = requirement, set = flags. */
+/* One forced decision opens each month. A month is one event, or a list of variants where the first whose `if` passes is used.
+   Choice: [label, effects, what Ray says, flags, requirement]. */
 const EVENTS=[
-{at:'cafe',t:'The cafe is hiring',p:'There is a sign in the window of the cafe where you used to sketch bosses and dragons. The owner looks at your résumé. “You made video games. Are you sure about this?”',c:[
- ['Take the apron',{pr:-20},'I shipped four games. Now I steam milk. Rent does not care which.',{gig:1}],
- ['Offer to wash dishes this weekend',{$:350,pr:-8,en:-8},'Two days. Nobody I know saw me.'],
- ['Order a coffee and leave',{$:-6,pr:4},'I am an artist. Something will come up. It has only been two years.']]},
-{at:'room',t:'“Tell me about this gap”',p:'A recruiter finally calls. She is friendly until she reaches the part of your résumé that stops two years ago.',c:[
- ['Tell the truth about the layoff',{pr:-8,co:1},'She said half her calls start that way now.'],
+{at:'cafe',t:'“Start with the toilets”',p:'The cafe where you used to sketch monsters is hiring. The manager is twenty-two. He played your game in middle school. He slides a mop across the counter: unpaid trial hour, toilets first.',c:[
+ ['Take the mop',{pr:-25},'He asked for a selfie. I was holding the plunger.',{gig:1}],
+ ['Wash dishes this weekend, cash, out of sight',{$:350,pr:-10,en:-8},'Two days in the back. Nobody saw me. I checked.'],
+ ['Tell him you shipped four games',{pr:5},'He said, “Yeah, I know. That is why this is so sad.”']]},
+{at:'room',t:'“So nobody wanted you?”',p:'A recruiter finally calls. She counts the months since your layoff out loud, all twenty-six, and asks what is wrong with you that she cannot see on paper.',c:[
+ ['Say it: “I applied to 400 jobs. Nobody said yes.”',{pr:-16,co:1},'Long pause. Then she stopped reading from the script.'],
  ['Say you ran your own studio',{pr:6,co:1},'“Studio” is a strong word for me and the cat.',{lie:1}],
- ['Let it go to voicemail',{en:6},'I will call her back. I will not call her back.']]},
-{at:'room',t:'Priya got hired',p:'Your old desk neighbour posts that she has started at a new studio. 340 likes. You two used to share snacks and deadlines.',c:[
- ['Ask her for a referral',{pr:-14,co:2},'I rewrote that message eleven times. She answered in one minute.'],
- ['Congratulate her, ask for nothing',{pr:-3,co:1},'I meant it, too. Mostly.'],
- ['Close the laptop',{en:-6,pr:2},'Good for her. Good for her. Good for her.']]},
-{at:'room',t:'The unpaid art test',p:'A studio loves your work. Before the first interview they want a finished character, five days, no pay. They have sent the same test to sixty people.',c:[
- ['Do the test',{en:-26,po:1},'They never replied, but the character is mine and it is good.'],
- ['Ask to be paid for it',{pr:8},'They “went another direction”. I slept fine.'],
- ['Send older work with a kind note',{en:-5,co:1},'The recruiter forwarded it. A small door, slightly open.']]},
-{at:'room',t:'Every listing wants new tools',p:'Real-time engines, interface design, motion. Half of it did not exist on job posts when you were hired. A course promises to fix that in four weeks.',c:[
- ['Pay for the course',{$:-1100,to:2},'My teacher is twenty-three and very patient.'],
- ['Free videos after midnight',{en:-20,to:1},'“Hey guys, welcome back.” Hello again, my only friend.'],
- ['Trust the skills you have',{pr:6},'Fundamentals never go out of style. Right?']]},
-{if:s=>s.lie,at:'office',t:'About that studio',p:'The recruiter calls again. A client is interested and wants to talk to someone who worked at your “studio”.',c:[
- ['Admit there was no studio',{pr:-16},'Long silence. Then: “Thank you for telling me before they did.”'],
- ['Give a friend’s number',{co:-2,pr:-4,en:-10},'He called it a “stewdio”. She has stopped answering.']],
- alt:{at:'cafe',t:'A stranger likes your doodle',p:'You have been drawing on napkins. A customer asks whether you would paint the menu board of her bakery. It pays, a little.',c:[
- ['Paint the board',{$:300,en:-10,po:1},'A croissant with a sword. She cried laughing.'],
- ['Do it free, ask her to spread the word',{en:-10,co:2},'She knows everybody on this street.'],
- ['Say you do games, not menus',{pr:6},'She drew the croissant herself. It was fine.']]}},
-{at:'cafe',t:'Your old boss, table four',p:'The art director who signed your layoff letter walks in, looks at the pastries, and has not seen you yet.',c:[
- ['Walk over and say hello',{pr:-14,co:2},'He said he had thought about that week a lot. He gave me a name to write to.'],
- ['Hide behind the espresso machine',{pr:3,en:-8},'Eleven minutes on the floor. My knees remember.'],
- ['Show him your new work',{pr:4,co:2,en:-6},'He went quiet, then asked who else had seen it.',0,{po:3}]]},
-{at:'room',t:'Fixing the machine’s hands',p:'A company generates its pictures with AI and pays artists to repair them. The fingers, mostly. It is the kind of work that replaced your old team.',c:[
- ['Take the contract',{$:1500,pr:-16,en:-14,to:1},'Four hundred hands. I counted.'],
- ['Pitch them a hand-drawn set instead',{$:900,po:1,en:-16},'They said yes to six drawings. Six real ones.',0,{po:3}],
- ['Turn it down',{pr:10},'I know what that cost. I would do it again.']]},
-{at:'room',t:'The tooth',p:'It has been aching since spring. You lost your dental plan with your badge.',c:[
- ['Pay the dentist',{$:-750},'Expensive. Quiet. I can chew on the left again.'],
- ['Go to the student clinic',{$:-200,en:-10,pr:-5},'Four students and one very proud professor looked at my molar.'],
- ['Wait it out',{en:-28},'I drew it as a boss fight. It is winning.']]},
-{at:'room',t:'Sunday dinner',p:'Your aunt passes the rice. “So, is the drawing still the plan?” The whole table becomes interested in its plates.',c:[
- ['Say you are struggling',{pr:-12,en:18},'My uncle did dishes with me. He was out of work in 1991. He had never said.'],
- ['Ask if anyone knows anyone',{pr:-9,co:1},'My cousin’s dentist’s wife runs a design team. That is how it works, it turns out.'],
- ['“Interviews are going great!”',{pr:4,en:-12},'I ate three bowls so I would not have to talk.']]},
-{at:'room',t:'A 48-hour game jam',p:'Strangers, energy drinks, one weekend, one tiny game. Most of them are students. You would be the oldest by ten years.',c:[
- ['Join a team',{en:-24,po:2,co:1},'We made a game about a sad kettle. I had forgotten that I love this.'],
- ['Help out as a mentor',{en:-10,co:2},'They called me “legend”. I am going to need a minute.'],
- ['Take extra paid work instead',{$:500,en:-12},'Sensible. I kept refreshing the jam page all weekend.']]},
-{at:'room',t:'The lease is up',p:'Three years. One more signature. The landlord wants to know by Friday who is staying.',c:[
- ['Rent the living room to a roommate',{$:800,pr:-8},'He owns a trombone. The cat likes him.'],
- ['Write to everyone you met this year',{co:1,pr:-6,en:-6},'It was a longer list than I expected.'],
- ['Sign, and stay up finishing one last piece',{po:1,en:-16},'If this is the last month, it will be a beautiful one.']]}
+ ['Hang up',{pr:5,en:-6},'Felt amazing for nine seconds.']]},
+{at:'office',t:'Your intern is an art director now',p:'You taught Priya how to name her layers. Now she has a corner office, a team of thirty, and a post about “the mentors I outgrew”. She is hiring.',c:[
+ ['Beg her for a referral',{pr:-22,co:2},'I typed “Hi Priya, not sure if you remember me.” She remembered me.'],
+ ['Congratulate her under the post',{pr:-7,co:1},'She replied with a thumbs up. One thumb.'],
+ ['Mute her',{pr:4,en:-8},'I muted her, then looked at her page from the browser.']]},
+{at:'room',t:'Free rent, in Atlanta',p:'Your parents call from Georgia. Your old room is empty. No rent, for as long as you need. You left for LA at eighteen to get away from that house, and you have hated every visit since. Your mother says, “We always knew the drawing would end like this. Come home.”',c:[
+ ['Pack the car and move to Atlanta',{pr:-32,co:-2},'Two thousand miles with a cat. Dad opened the door and said, “You look old.”',{atl:1,bills:250}],
+ ['Stay in LA, but beg them for a loan',{$:1300,pr:-26,en:-14},'He put me on speaker. My aunts were there. I had to say the number twice.'],
+ ['“I would rather sleep in my car.”',{pr:12},'She said, “Then do not call us when you do.” Rent is still due.']]},
+{at:'room',t:'The art test is your own art',p:'A studio wants a free five-day test before they will talk to you: “Match the style of this reference.” The reference is a character you designed. They do not know that. They say most applicants cannot reach this level.',c:[
+ ['Do the test. Copy yourself, for free',{pr:-14,en:-24,po:1,co:1},'Feedback: “Close, but it lacks the soul of the original.”'],
+ ['Tell them who drew it',{pr:4,en:-5,co:1},'They said, “Oh wow, legend!” Then they asked for the test anyway.'],
+ ['Withdraw',{pr:9},'I closed the tab with dignity. I have so much dignity. I have no job.']]},
+[{if:s=>s.lie,at:'office',t:'About that studio',p:'The recruiter has put you on a video call with a client. Six people. One of them says, “I looked up your studio. The address is a laundromat.”',c:[
+ ['Confess to all six of them',{pr:-26,co:1},'Nobody spoke. Then one of them wrote to me privately: “I did that too, in 2009.”'],
+ ['Say the laundromat is downstairs',{co:-2,pr:-6,en:-12},'They asked me to turn the camera around.']]},
+ {if:s=>s.atl,at:'night',t:'“This is our son. He is resting.”',p:'Your mother throws a dinner and tells forty people you are home “to help with the garden”. A family friend asks, slowly and loudly, whether you have thought about a real job.',c:[
+ ['Tell the whole table you got laid off',{pr:-24,co:2},'Mom left the room. Three people came up to me afterwards. Same story, all three.'],
+ ['Refill everyone’s tea and say nothing',{pr:-12,en:-6,$:200},'An uncle folded cash into my hand like I was nine.'],
+ ['Take your plate to the garage',{pr:4,en:-14},'Dad’s car has a very good view of the lawnmower.']]},
+ {at:'cafe',t:'Four hundred dollars to wear the dragon',p:'A mall in Glendale needs someone in a foam suit for a game launch. Six hours, no talking. The suit is Bobo the dragon. You designed Bobo. Your name is not on the poster.',c:[
+ ['Get in the suit',{$:400,pr:-24,en:-14,co:1},'A kid hugged me and said Bobo is his best friend. I cried in there. It is hard to wipe your eyes with claws.'],
+ ['Hand out the flyers next to him instead',{$:180,pr:-12,en:-8},'The guy inside kept getting the walk wrong.'],
+ ['Walk out past your own poster',{pr:8},'I designed that walk.']]}],
+[{if:s=>s.atl,at:'room',t:'Dad printed some jobs for you',p:'There is a folder on your childhood bed. Insurance. Bank teller. Night stock at the store where your classmate is now regional manager. Your father has already called him. The interview is tomorrow and he ironed your shirt.',c:[
+ ['Wear the shirt, take the night shifts',{$:900,pr:-22,en:-20},'My classmate gave the orientation. He used to copy my homework.'],
+ ['Show Dad your portfolio, page by page',{pr:-12,en:-8,po:1},'He looked for a long time. He said, “The hands are good.” I have waited thirty years for that.'],
+ ['Put the folder in the recycling',{pr:8,en:-14},'He took it out again. It was back on my bed by dinner.']]},
+ {at:'cafe',t:'Your old boss snaps his fingers',p:'The director who read your layoff off a card is at table four with his new team. He snaps at you for oat milk. He looks right at your face and does not recognise you.',c:[
+ ['Bring the oat milk, then ask him for work',{pr:-26,co:2},'He went red to the ears. He gave me a name, and a two-dollar tip.'],
+ ['Hide behind the pastry case until he leaves',{pr:-6,en:-10},'Forty minutes on the floor. A toddler found me. She did not tell.'],
+ ['Put your portfolio on his table',{pr:6,co:2,en:-6},'His own team started passing it around. He had to say he used to know me.',0,{po:5}]]}],
+{at:'room',t:'You are the bad example',p:'To learn the new tools you join a beginner class. Everyone is nineteen. In week one the teacher shows a slide titled “Dated art: what not to do”. It is from your portfolio.',c:[
+ ['Raise your hand: “That one is mine.”',{pr:-20,to:2,en:-8},'Silence. Then he asked me to stay after class and taught me for free.'],
+ ['Pay for a private course instead',{$:-1100,to:2},'My tutor is twenty-three and calls me “sir”.'],
+ ['Leave the call',{pr:6},'Dated. I was up until four looking at that slide.']]},
+[{if:s=>s.atl,at:'night',t:'Your cousin the surgeon',p:'A banquet for your cousin, who bought his parents a house. Your seat is at the kids’ table. During the toast your father looks at you and says, “Some children take longer.”',c:[
+ ['Stand up and toast your cousin',{pr:-18,co:2,en:6},'He found me later. He hates his job. He knows someone who runs a design team.'],
+ ['Draw dragons for the kids all night',{pr:-6,po:1,en:-6},'Best critique group I have ever had. Brutal, but fair.'],
+ ['Walk home along the highway',{pr:9,en:-22},'Four miles. No sidewalk. Georgia, everybody.']]},
+ {at:'night',t:'Card declined',p:'A birthday dinner in Koreatown with your old team, all of them employed. The bill is split eight ways. The waiter comes back and says, in front of everyone, “Sir, do you have another card?”',c:[
+ ['“I cannot pay. I have not had work in years.”',{pr:-24,co:2,en:8},'Marcus paid. Then two of them told me they are scared every single month.'],
+ ['Text one friend under the table for money',{pr:-13,en:-4},'He sent it with a note: “rent??” The app made it public.'],
+ ['Put it on the emergency card, smile',{$:-190,pr:3,en:-8},'I had water and a side of rice. One hundred and ninety dollars.']]}],
+{at:'room',t:'The machine was trained on you',p:'A company pays artists to repair the hands in its AI pictures. You open the first file. Someone left the prompt in: it asks for your style, by name. They would like you to fix the fingers.',c:[
+ ['Fix the fingers',{$:1600,pr:-28,en:-14,to:1},'Four hundred hands. The invoice asked for my name. They already had it.'],
+ ['Pitch them the real thing, by hand',{$:900,pr:-6,po:1,en:-16},'They said, “Wait, you are a person?” They bought six.',0,{po:5}],
+ ['Refuse, and say why',{pr:12},'They thanked me for my feedback. The machine probably wrote that.']]},
+{at:'office',t:'Get coffee for the students',p:'A 48-hour game jam. You are older than everyone by ten years. The team has an artist already, a sophomore. They do need someone to fetch coffee, and maybe colour in his drawings.',c:[
+ ['Fetch the coffee, colour the drawings',{pr:-18,en:-20,po:2,co:1},'At 4 a.m. he asked how I made it look alive. I showed him. I had forgotten that I love this.'],
+ ['Ask to be a mentor instead',{pr:-4,en:-10,co:1},'They said sure. Nobody asked me anything until Sunday.'],
+ ['Go home',{pr:7,en:4},'I watched their stream until morning.']]},
+[{if:s=>s.atl,at:'room',t:'“So this is permanent, then”',p:'Your mother has bought you a desk. It is a kind thing to do and you can hardly breathe. She wants to turn your car over to your father and cancel your LA phone number.',c:[
+ ['Thank her, and mean it',{pr:-20,en:20},'She patted my head once, very fast, like it might bite.'],
+ ['Write to everyone you still know in LA',{pr:-10,co:1,en:-6},'Subject line: “I am still here.” Eleven people wrote back.'],
+ ['Keep the number. Sit in the car',{pr:8,en:-10},'(323). It is all I have left of the place.']]},
+ {at:'room',t:'The landlord found somebody',p:'The lease is up, and a man with a real job has offered more for your flat. The landlord will hear you out if you come today. The man will be there. He is touring your bedroom.',c:[
+ ['Plead your case in front of him',{pr:-22,$:500},'The man looked at my drawings and took back his offer. The landlord knocked off five hundred.'],
+ ['Rent your bedroom, sleep in the kitchen',{$:900,pr:-14,en:-12},'He owns a trombone. The cat sleeps in there now.'],
+ ['Hand over the flat with your head up',{pr:8,en:-16},'One more month. Then we find out what I am made of.']]}]
 ];
-const BAIL={at:'room',t:'The rent bounced',p:'Your account is empty. This is the one time somebody or something can catch you. Next time you are moving out.',c:[
- ['Call your parents',{pr:-22},'Dad said “of course” before I finished the sentence.',{to$:1500}],
- ['Sell your drawing tablet',{po:-1,pr:-5},'A teenager bought it. She was so happy that I threw in the pens.',{to$:1200}],
- ['Swap flats with a friend for a smaller room',{en:-18},'Rent is $350 lower. I can touch both walls.',{to$:500,bills:1050}]]};
+const ASK=['Ask your ex for money',{pr:-28},'She sent it before I finished explaining. Her fiancé sent a thumbs up.',{to$:1500}],
+ SELL=['Sell your drawing tablet',{po:-1,pr:-8},'A teenager bought it. She asked if I was “quitting too”.',{to$:1200}],
+ broke=c=>({at:'room',t:'You are out of money',p:'Your account is empty. This is the one time somebody or something can catch you. There will not be a second time.',c:[ASK,SELL,c]});
+const BAIL=[{if:s=>s.atl,...broke(['Ask Dad for an allowance',{pr:-34},'He made a spreadsheet. There is a column called “snacks”.',{to$:900}])},
+ broke(['Swap flats with a friend for a windowless room',{en:-18,pr:-6},'It used to be a closet. I can touch both walls.',{to$:500,bills:1050}])];
 
 const JOBS=[
 {id:'senior',n:'Senior game artist',w:'Moonpetal Studios. 1,204 applicants.',r:{po:7,to:5,co:6},o:25,at:'office',e:'You have a badge again. On the first day you put a tiny cafe cup on your desk, and you are the only lead who thanks the person who fills the coffee machine.'},
 {id:'indie',n:'Indie game artist',w:'Three people and a dog. One-year contract.',r:{po:6,co:5},o:35,at:'office',e:'No health plan yet, but the game is strange and lovely, and your name is in the credits.'},
 {id:'ui',n:'App interface designer',w:'A clinic booking app. 688 applicants.',r:{po:4,to:6},o:35,at:'office',e:'Nobody slays anything in a booking app. But somebody’s grandmother found the right button because of you, and you log off at five.'},
-{id:'teach',n:'Game art teacher',w:'Community college, evenings.',r:{po:6,co:4},pr:60,o:45,at:'office',e:'Twenty-two students. One draws dragons on her napkins. You tell her everything nobody told you.'},
-{id:'junior',n:'Junior 3D artist',w:'Your former intern is the team lead.',r:{po:4,to:4,co:3},pr:35,o:45,at:'office',e:'She was nervous too. In the first review she says, “You taught me this.” You are back in the building, one floor down, climbing.'},
+{id:'teach',n:'Game art teacher',w:'Community college, evenings.',r:{po:6,co:4},pr:60,o:45,at:'office',e:'Twenty-two students. One draws dragons on everything. You tell her everything nobody told you.'},
+{id:'junior',n:'Junior 3D artist',w:'Your former intern is the team lead.',r:{po:4,to:4,co:3},pr:35,o:45,at:'office',e:'Priya was nervous too. In the first review she says, “You taught me this.” You are back in the building, one floor down, climbing.'},
 {id:'pet',n:'Pet food illustrator',w:'Drawing happy dogs for tins.',r:{po:4,to:2,co:2},pr:45,o:50,at:'office',e:'A dog you drew is on every shelf in the country. A child in aisle six waves at it. It is steady, silly and yours.'},
 {id:'manager',n:'Cafe manager',w:'The owner wants to retire. Needs 9 shifts.',r:{},pr:40,sh:9,o:80,at:'cafe',e:'You paint the walls yourself. On Thursdays the back room fills with laid-off artists, and the first coffee is free.'}
 ];
@@ -172,27 +190,28 @@ const ICON={
  rest:'<path d="M26 22A12 12 0 1 1 14 5a10 10 0 0 0 12 17z" fill="#ffd95e"/><path d="M22 5h7l-7 8h7" fill="none" stroke="#2d2558" stroke-width="2.5"/>',
  jobs:'<rect x="3" y="10" width="28" height="19" rx="5" fill="#2d2558"/><path d="M12 10V6h10v4" fill="none" stroke="#2d2558" stroke-width="3"/><rect x="14" y="16" width="6" height="6" rx="2" fill="#ffd95e"/>'};
 const ACTS={
- shift:{n:'Work a cafe shift',fx:{$:800,en:-13},at:'cafe',say:['Someone tipped me with a drawing.','I can do a heart in the foam now.','“Large oat flat white for… Jumbo?”','My feet have their own heartbeat.']},
+ shift:{n:'Work a cafe shift',fx:{$:800,en:-13},at:'cafe',say:['Someone tipped me with a drawing.','I can do a heart in the foam now.','“Large oat flat white for… Jumbo?”','A customer said I look tired. This is my face.']},
  tools:{n:'Learn new tools',fx:{to:1,en:-13},at:'room',say:['It crashed twice. Then it moved!','I am a beginner again. It itches.','Oh. So that is what that button does.']},
  folio:{n:'Make a portfolio piece',fx:{po:1,pr:3,en:-11},at:'room',say:['There you are, little dragon.','Three hours went by. I did not notice.','This one is better than my old work.']},
  people:{n:'Meet people',fx:{co:1,pr:-4,en:-9},at:'cafe',say:['I said “between things”. She said “same”.','Two hellos and a business card.','Asking for help is a muscle, apparently.']},
- rest:{n:'Rest with the cat',fx:{en:32},at:'room',say:['Purring is a kind of medicine.','No laptop today.','I slept. Actually slept.']}
+ buffet:{n:'Bus tables for Dad’s friend',fx:{$:450,en:-15},at:'night',say:['He pays me in cash and life advice.','My third-grade teacher left a tip. And a look.','Dad came to eat. He sat in my section.']},
+ rest:{n:'Rest with the cat',fx:{en:32},at:'room',say:['Purring is a kind of medicine.','No laptop today.','I slept eleven hours. I look exactly the same.']}
 };
 const REJECT=['“We have decided to move forward with other candidates.”','Silence. The listing is up again with a lower salary.','Four interviews, then a two-line email.','The role was cancelled the morning after my interview.'];
 
-const fresh=()=>({view:'title',m:1,$:3000,en:75,pr:75,po:2,to:0,co:1,gig:0,bills:1400,slots:3,at:'room',say:'Two years ago I had a badge, a team and a desk plant. I still have the plant.',shifts:0,no:0,gulp:0,tries:{},sent:[],mood:''});
+const fresh=()=>({view:'title',m:1,$:3000,en:75,pr:90,po:2,to:0,co:1,gig:0,atl:0,lie:0,bills:1400,slots:3,at:'room',say:'Two years ago I had a badge, a team and a desk plant. I still have the plant.',shifts:0,no:0,gulp:0,tries:{},sent:[],mood:''});
 let S=fresh(), album=[];
 try{album=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 if(!Array.isArray(album))album=[];
 
-const event=()=>{if(S.view==='bail')return BAIL;const e=EVENTS[S.m-1];return e.if&&!e.if(S)?e.alt:e};
+const event=()=>[S.view==='bail'?BAIL:EVENTS[S.m-1]].flat().find(e=>!e.if||e.if(S));
 function gain(fx){for(const k in fx){const v=S[k]+fx[k];
   S[k]=k==='$'?v:clamp(v,0,k==='en'||k==='pr'?100:8);
   if(k==='pr'&&fx[k]<0)S.gulp-=fx[k]}}
 const chips=fx=>Object.entries(fx).map(([k,v])=>`<span class="${v>0?'up':'dn'}">${NAME[k]} ${v>0?'+':'−'}${k==='$'?'$':''}${Math.abs(v).toLocaleString('en-US')}</span>`).join('');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-function lacks(j){const l=[];for(const k in j.r)if(S[k]<j.r[k])l.push(`${NAME[k]} ${S[k]}/${j.r[k]}`);
+function lacks(j){const l=[];if(j.sh&&S.atl)return ['The cafe is in LA. You are not'];for(const k in j.r)if(S[k]<j.r[k])l.push(`${NAME[k]} ${S[k]}/${j.r[k]}`);
   if(j.sh&&S.shifts<j.sh)l.push(`Shifts ${S.shifts}/${j.sh}`);
   if(j.pr&&S.pr>j.pr)l.push(`Pride must be ${j.pr} or less`);return l}
 function odds(j){let o=j.o+(S.tries[j.id]||0)*10;for(const k in j.r)o+=(S[k]-j.r[k])*7;
@@ -201,11 +220,11 @@ function odds(j){let o=j.o+(S.tries[j.id]||0)*10;for(const k in j.r)o+=(S[k]-j.r
 const DO={
  start(){S=fresh();S.view='event';S.at=event().at;S.say='Month twenty-five. Deep breath.'},
  choose(i){const bail=S.view==='bail',[,fx,say,set]=event().c[i];gain(fx);
-  if(set){if(set.gig)S.gig=1;if(set.lie)S.lie=1;if(set.to$)S.$=set.to$;if(set.bills)S.bills=set.bills}
+  if(set){if(set.gig)S.gig=1;if(set.lie)S.lie=1;if(set.to$)S.$=set.to$;if(set.bills)S.bills=set.bills;if(set.atl){S.atl=1;S.gig=0}}
   S.say=say;S.mood=fx.pr<-10?'gulp':'';
   if(bail){S.bailed=1;next()}else S.view='plan'},
- act(k){const a=ACTS[k];
-  if(k==='shift'&&!S.gig){S.gig=1;gain({pr:-10});S.at='cafe';S.say='“Is the apron still free?” It was. I started right away.';S.mood='gulp';gain(a.fx)}
+ act(k){const a=ACTS[k==='shift'&&S.atl?'buffet':k];
+  if(k==='shift'&&!S.gig&&!S.atl){S.gig=1;gain({pr:-10});S.at='cafe';S.say='“Is the mop still free?” It was. He did not even look surprised.';S.mood='gulp';gain(a.fx)}
   else{gain(a.fx);S.at=a.at;S.say=pick(a.say);S.mood=k==='rest'||k==='folio'?'joy':''}
   if(k==='shift')S.shifts++;S.slots--},
  jobs(){S.view='jobs'},
@@ -223,7 +242,7 @@ const DO={
 function next(){
  if(S.m>=MONTHS)return end(S.$<0?'home':'still');
  S.m++;S.slots=3;S.sent=[];const tired=S.en<=0;
- gain({en:8});if(S.$<800)gain({pr:-6});
+ gain({en:S.atl?-5:8});if(S.$<800)gain({pr:-6});
  S.view='event';S.at=event().at;
  if(tired){S.slots=1;gain({en:35});S.mood='sad';S.say='I burned out. I spent most of this month in bed, so there is only time for one thing.'}
 }
@@ -233,12 +252,12 @@ function end(id){S.view='end';S.end=id;const j=JOBS.find(j=>j.id===id);S.at=j?j.
 
 /* ---------- drawing ---------- */
 const BG={
-room:()=>{const sky=['#a9dcf0','#a9dcf0','#ffd9a0','#ffc48a','#c3cdea','#c3cdea'][Math.floor((S.m-1)/2)];return `
- <rect width="400" height="400" fill="#ffc9d6"/><path d="M0 0h400v24H0z" fill="#ffb3c5"/>
+room:()=>{const A=S.atl,sky=['#a9dcf0','#a9dcf0','#ffd9a0','#ffc48a','#c3cdea','#c3cdea'][Math.floor((S.m-1)/2)];return `
+ <rect width="400" height="400" fill="${A?'#c9d3f0':'#ffc9d6'}"/><path d="M0 0h400v24H0z" fill="${A?'#b3c0e6':'#ffb3c5'}"/>
  <rect x="62" y="42" width="112" height="104" rx="14" fill="#fffafc"/><rect x="70" y="50" width="96" height="88" rx="8" fill="${sky}"/>
- <path d="M70 138v-26h16V96h20v22h14v-32h22v28h12v-10h12v34z" fill="#7d74ac"/><path d="M92 102h6v6h-6zm36-8h6v6h-6zm0 14h6v6h-6zm28 6h5v6h-5z" fill="#ffd95e"/>
+ ${A?'<path d="M70 138v-18l12-28 12 26 12-36 14 38 12-30 12 28 10-22 12 24v18z" fill="#3f8468"/>':'<circle cx="146" cy="76" r="11" fill="#fff3c4"/><path d="M70 138v-14q24-18 48-6t48-8v28z" fill="#7d74ac"/><path d="M92 138q4-28 0-50m48 50q-3-20 0-36" stroke="#4b3f74" stroke-width="4" fill="none"/><path d="M92 88q-14-8-19 4m19-4q-8-14-18-10m18 10q4-14 15-10m-15 10q14-6 18 6m30 8q-11-6-15 4m15-4q-4-11-13-8m13 8q6-11 14-7m-14 7q10-4 14 5" stroke="#3f9b78" stroke-width="4" fill="none" stroke-linecap="round"/>'}
  <path d="M118 50v88M70 94h96" stroke="#fffafc" stroke-width="5"/>
- <g transform="rotate(4 290 80)"><rect x="252" y="46" width="70" height="86" rx="4" fill="#2d2558"/><rect x="258" y="52" width="58" height="74" fill="#8fd6e8"/><path d="M264 122c4-32 12-42 24-42s20 10 22 42z" fill="#e8446f"/><path d="m274 84-4-15 13 10m13 0 11-10-3 15" fill="#e8446f"/><circle cx="281" cy="94" r="3" fill="#fff"/><circle cx="295" cy="94" r="3" fill="#fff"/><path d="M280 104q8 7 16 0" stroke="#fff" stroke-width="2.5" fill="none"/></g>
+ ${A?`<rect x="250" y="112" width="92" height="8" rx="4" fill="#fffafc"/>${[258,288,318].map(x=>`<path d="M${x} 78h18v10a9 9 0 0 1-18 0zM${x+7} 95h4v10h-4zM${x+2} 104h14v8h-14z" fill="#f2b632"/>`).join('')}<path d="M262 44l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1zm56-8l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff3c4"/>`:`<g transform="rotate(4 290 80)"><rect x="252" y="46" width="70" height="86" rx="4" fill="#2d2558"/><rect x="258" y="52" width="58" height="74" fill="#8fd6e8"/><path d="M264 122c4-32 12-42 24-42s20 10 22 42z" fill="#e8446f"/><path d="m274 84-4-15 13 10m13 0 11-10-3 15" fill="#e8446f"/><circle cx="281" cy="94" r="3" fill="#fff"/><circle cx="295" cy="94" r="3" fill="#fff"/><path d="M280 104q8 7 16 0" stroke="#fff" stroke-width="2.5" fill="none"/></g>`}
  <rect y="262" width="400" height="140" fill="#e58fa5"/><rect y="256" width="400" height="9" fill="#fffafc"/>
  <ellipse cx="200" cy="318" rx="180" ry="36" fill="#ffd95e"/><ellipse cx="200" cy="318" rx="150" ry="27" fill="#ffe89d"/>
  <path d="M74 262c-22-24-20-52-8-60 12 14 14 40 8 60zm0 0c22-20 28-44 18-56-14 10-20 36-18 56z" fill="#3f9b78"/><path d="M56 260h38l-5 38H61z" fill="#fffafc"/><path d="M80 260h14l-5 38H76z" fill="#f3d3df"/>
@@ -249,42 +268,50 @@ cafe:()=>`
  <rect x="64" y="74" width="92" height="78" rx="8" fill="#2d2558"/><path d="M76 92h42m-42 14h54m-54 14h34m-34 14h48" stroke="#ffb9ca" stroke-width="4" stroke-linecap="round"/><path d="M134 92h10m-4 28h6" stroke="#ffd95e" stroke-width="4" stroke-linecap="round"/>
  <rect x="246" y="112" width="110" height="8" rx="4" fill="#fffafc"/>${[252,278,304,330].map((x,i)=>`<path d="M${x} 90h20v14a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="${['#ffd95e','#fffafc','#8fd6e8','#ffd95e'][i]}"/>`).join('')}
  <rect y="256" width="400" height="150" fill="#c74e70"/><rect y="250" width="400" height="16" fill="#fffafc"/>`,
+night:()=>`
+ <rect width="400" height="400" fill="#4a3f7d"/><rect y="0" width="400" height="40" fill="#2d2558"/><path d="M0 44q100 44 200 0t200 0" fill="none" stroke="#2d2558" stroke-width="3"/>
+ ${[[40,62],[100,66],[160,58],[240,34],[300,26],[360,34]].map(([x,y])=>`<circle cx="${x}" cy="${y+8}" r="8" fill="#ffd95e"/>`).join('')}
+ <rect x="58" y="98" width="84" height="66" rx="8" fill="#e8446f"/><path d="M76 126h48a24 22 0 0 1-48 0z" fill="#fffafc"/><path d="M90 118q-4-6 0-10m12 10q-4-6 0-10m12 10q-4-6 0-10" stroke="#fffafc" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <rect x="256" y="92" width="92" height="76" rx="8" fill="#2d2558"/><path d="M264 160v-26h14v-16h16v24h14v-30h14v20h18v28z" fill="#7d74ac"/>
+ <rect y="256" width="400" height="150" fill="#8e3357"/><rect y="250" width="400" height="14" fill="#c74e70"/>
+ ${[84,316].map(x=>`<ellipse cx="${x}" cy="284" rx="44" ry="12" fill="#fffafc"/><path d="M${x-18} 270h36a18 14 0 0 1-36 0z" fill="#8fd6e8"/><path d="M${x-6} 296h12v60h-12z" fill="#2d2558"/>`).join('')}`,
 office:()=>`
  <rect width="400" height="400" fill="#a5dbe9"/><path d="M0 0h400v160H0z" fill="#c4ebf4"/><circle cx="318" cy="62" r="24" fill="#ffd95e"/>
  <path d="M0 256v-94h44v-46h50v66h28v-84h60v60h40v-34h52v58h36v-40h48v30h42v84z" fill="#7cbdd1"/>
  <path d="M96 0v256M304 0v256" stroke="#fffafc" stroke-width="8"/><rect y="250" width="400" height="10" fill="#fffafc"/><rect y="260" width="400" height="140" fill="#5b9db4"/>
  <path d="M76 262c-22-24-20-52-8-60 12 14 14 40 8 60zm0 0c22-20 28-44 18-56-14 10-20 36-18 56z" fill="#3f9b78"/><path d="M58 260h38l-5 38H63z" fill="#ffd95e"/>`};
+/* Ray always looks tired: heavy lids and eye bags stay in every mood. */
 function face(){
- const eye='#2d2558',m=S.mood==='joy'?'joy':S.mood==='sad'?'sad':S.en<25?'tired':S.mood==='gulp'?'gulp':'ok';
- const E={joy:'<path d="M168 152q9-12 18 0m28 0q9-12 18 0" fill="none" stroke="#2d2558" stroke-width="4.5" stroke-linecap="round"/>',
-  tired:'<path d="M168 152h18m28 0h18" stroke="#2d2558" stroke-width="4.5" stroke-linecap="round"/><path d="M171 160q6 4 12 0m34 0q6 4 12 0" fill="none" stroke="#c98" stroke-width="3"/>'}[m]
-  ||`<ellipse cx="177" cy="152" rx="7.5" ry="10" fill="${eye}"/><ellipse cx="223" cy="152" rx="7.5" ry="10" fill="${eye}"/><circle cx="180" cy="148" r="3" fill="#fff"/><circle cx="226" cy="148" r="3" fill="#fff"/>`;
- const M={joy:'<path d="M190 167h20a10 11 0 0 1-20 0z" fill="#a82650"/>',sad:'<path d="M192 175q8-8 16 0" fill="none" stroke="#2d2558" stroke-width="3.5" stroke-linecap="round"/><path d="M230 164c6 8 5 13 0 13s-6-5 0-13z" fill="#6fc3e0"/>',
-  gulp:'<path d="M190 173q5-5 10 0t10 0" fill="none" stroke="#2d2558" stroke-width="3.5" stroke-linecap="round"/><path d="M244 116c6 8 5 13 0 13s-6-5 0-13z" fill="#6fc3e0"/>',tired:'<ellipse cx="200" cy="173" rx="5" ry="4" fill="#a82650"/>'}[m]
-  ||'<path d="M192 170q8 7 16 0" fill="none" stroke="#2d2558" stroke-width="3.5" stroke-linecap="round"/>';
- return E+M}
-function juno(){const ap=S.at==='cafe'&&S.gig;return `
+ const m=S.mood==='joy'?'joy':S.mood==='sad'?'sad':S.en<25?'tired':S.mood==='gulp'?'gulp':'ok',L='fill="none" stroke="#2d2558" stroke-width="4" stroke-linecap="round"',skin='#f3cda6';
+ const lid=m==='tired'?155:m==='joy'?147:150;
+ const eye=x=>`<ellipse cx="${x}" cy="153" rx="8" ry="10" fill="#2d2558"/><circle cx="${x+3}" cy="155" r="2.6" fill="#fff"/><path d="M${x-11} 140h22v${lid-140}h-22z" fill="${skin}"/><path d="M${x-10} ${lid}q10-3 20 0" ${L}/><path d="M${x-9} 166q9 7 18 1" fill="none" stroke="#a77a96" stroke-width="3.5" stroke-linecap="round"/><path d="M${x-6} 172q6 3 12 0" fill="none" stroke="#cf9f9c" stroke-width="2" stroke-linecap="round"/>`;
+ const brow=m==='sad'||m==='gulp'?'M166 139l18-6m50 6-18-6':'M167 136l17 0m49 0-17 0';
+ const M={joy:`<path d="M189 177q11 10 22 0" ${L}/>`,sad:`<path d="M191 183q9-8 18 0" ${L}/><path d="M233 172c6 8 5 13 0 13s-6-5 0-13z" fill="#6fc3e0"/>`,
+  gulp:`<path d="M190 180q5-5 10 0t10 0" ${L}/><path d="M250 112c6 8 5 13 0 13s-6-5 0-13z" fill="#6fc3e0"/>`,tired:'<ellipse cx="200" cy="181" rx="6" ry="5" fill="#8d3a4c"/>'}[m]||`<path d="M192 180h16" ${L}/>`;
+ return eye(177)+eye(223)+`<path d="${brow}" ${L}/>`+M+'<path d="M186 190h.1m8 2h.1m9 0h.1m9-2h.1m-34-5h.1m42 0h.1" stroke="#a5806f" stroke-width="2.6" stroke-linecap="round"/>'}
+function ray(){const ap=S.at==='cafe'&&S.gig;return `
  <ellipse cx="200" cy="318" rx="58" ry="10" fill="#2d2558" opacity=".18"/>
  <path d="M172 270h22v46h-26a4 4 0 0 1 0-9zM228 270h-22v46h26a4 4 0 0 0 0-9z" fill="#4a4190"/><path d="M160 312q0-10 14-10h20v14h-34zm80 0q0-10-14-10h-20v14h34z" fill="#fffafc"/>
  <g class="bob">
- <circle cx="200" cy="64" r="21" fill="#5b2f4d"/><path d="M186 58q8-12 20-10" fill="none" stroke="#8a4d73" stroke-width="5" stroke-linecap="round"/><path d="m210 40 34 40" stroke="#ffd95e" stroke-width="6" stroke-linecap="round"/><path d="m240 76 8 9-1-13z" fill="#e8446f"/>
- <path d="M140 146c-8-84 128-84 120 0 0 26-4 38-12 48h-96c-8-10-12-22-12-48z" fill="#5b2f4d"/>
- <path d="M160 214q-16 22-14 46m94-46q16 22 14 46" stroke="#f2b632" stroke-width="21" stroke-linecap="round" fill="none"/><circle cx="146" cy="265" r="9" fill="#ffdcc4"/><circle cx="254" cy="265" r="9" fill="#ffdcc4"/>
- <path d="M164 196h72q14 40 9 88h-90q-5-48 9-88z" fill="#ffd95e"/><path d="M218 196h18q14 40 9 88h-19q6-46-8-88z" fill="#f2b632"/>
- ${ap?'<path d="M178 196v24h-10l-4 66h72l-4-66h-10v-24" fill="#e8446f"/><path d="M182 250h36v18a6 6 0 0 1-6 6h-24a6 6 0 0 1-6-6z" fill="#c22b55"/><path d="M190 228h16v6a7 7 0 0 1-14 0z" fill="#fffafc"/>':'<path d="M176 256h48l4 20h-56z" fill="#f2b632"/><path d="M188 204v20m24-20v20" stroke="#fffafc" stroke-width="4" stroke-linecap="round"/>'}
- <path d="M152 142c0-32 20-46 48-46s48 14 48 46c0 36-20 54-48 54s-48-18-48-54z" fill="#ffdcc4"/>
- <path d="M150 146c-2-40 22-58 50-58s52 18 50 58c-8-6-12-16-14-26-10 8-24 10-38 6 3-3 5-7 5-10-14 12-32 14-39 10-3 8-8 16-14 20z" fill="#5b2f4d"/><path d="M168 104q14-10 32-9" fill="none" stroke="#8a4d73" stroke-width="5" stroke-linecap="round"/>
- <ellipse cx="164" cy="167" rx="9" ry="6" fill="#ff9fae"/><ellipse cx="236" cy="167" rx="9" ry="6" fill="#ff9fae"/>${face()}
+ <path d="M158 218q-16 22-12 46m96-46q16 22 12 46" stroke="#f2b632" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="146" cy="269" r="9" fill="#f3cda6"/><circle cx="254" cy="269" r="9" fill="#f3cda6"/>
+ <path d="M160 198h80q12 40 6 86h-92q-6-46 6-86z" fill="#ffd95e"/><path d="M220 198h20q12 40 6 86h-20q6-44-6-86z" fill="#f2b632"/>
+ ${ap?'<path d="M178 198v22h-10l-4 66h72l-4-66h-10v-22" fill="#e8446f"/><path d="M182 250h36v18a6 6 0 0 1-6 6h-24a6 6 0 0 1-6-6z" fill="#c22b55"/><path d="M190 228h16v6a7 7 0 0 1-14 0z" fill="#fffafc"/>':'<path d="M176 256h48l4 20h-56z" fill="#f2b632"/><path d="M188 206v20m24-20v14" stroke="#fffafc" stroke-width="4" stroke-linecap="round"/><path d="M226 236q8 4 6 12-8 0-6-12z" fill="#a8693d" opacity=".55"/>'}
+ <ellipse cx="151" cy="156" rx="9" ry="13" fill="#f3cda6"/><ellipse cx="249" cy="156" rx="9" ry="13" fill="#e2b48c"/>
+ <path d="M152 138c0-32 20-46 48-46s48 14 48 46v18c0 28-20 46-48 46s-48-18-48-46z" fill="#f3cda6"/>
+ <path d="M150 148c-14-34-2-60 16-68l-6-12 20 6 4-16 16 12 12-14 6 16 20-6-4 14c22 10 32 36 16 68-5-6-7-14-7-22-6 2-12 0-16-5l-3 10-15-13-8 12-12-13-9 13-9-8c-4 6-9 8-14 7 0 8-3 14-7 19z" fill="#26213d"/>
+ <path d="M172 88q14-10 30-9m14 3 12 6" fill="none" stroke="#544b7d" stroke-width="5" stroke-linecap="round"/>
+ <path d="m238 140 32-24" stroke="#ffd95e" stroke-width="6" stroke-linecap="round"/><path d="m268 113 9-3-5 9z" fill="#e8446f"/>
+ ${face()}
  </g>`}
 const confetti=()=>Array.from({length:22},(_,i)=>`<rect class="conf" style="animation-delay:-${i*.37}s" x="${60+(i*83)%280}" y="${(i*47)%90}" width="8" height="12" rx="2" fill="${['#e8446f','#ffd95e','#fffafc','#2d2558'][i%4]}"/>`).join('');
 
 /* ---------- screens ---------- */
 const btn=(act,arg,html,cls='',off='')=>`<button type="button" id="b-${act}-${arg}" data-do="${act}" data-arg="${arg}" class="${cls}" ${off?'disabled':''}>${html}</button>`;
-const when=()=>`<p class="when">Month ${24+S.m} without a studio job, ${MONTHS-S.m?`${MONTHS-S.m} left on the lease`:'the last on the lease'}</p>`;
+const when=()=>`<p class="when">${S.atl?'Atlanta':'Los Angeles'}, month ${24+S.m} without a studio job. ${MONTHS-S.m?`${MONTHS-S.m} to go`:'The last one'}</p>`;
 const albumHtml=()=>`<ul class="album" aria-label="Jobs landed">${JOBS.map(j=>`<li class="${album.includes(j.id)?'got':''}">${album.includes(j.id)?j.n:'Not found yet'}</li>`).join('')}</ul>`;
 const VIEW={
 title:()=>`<h1 tabindex="-1">Swallow Your Pride</h1>
- <p>Juno was a game artist until the layoffs. That was two years ago. The savings are nearly gone, the lease ends in twelve months, and the market is not waiting for anyone.</p>
+ <p>Ray was a game artist in Los Angeles until the layoffs. That was two years ago, and he has not slept properly since. The savings are nearly gone, the lease ends in twelve months, and the market is not waiting for him.</p>
  <p><b>Savings</b> pay ${cash(1400)} of bills every month. <b>Energy</b> is what everything costs. Run out and you burn out.</p>
  <p><b>Pride</b> is the tricky one. Too much and some doors stay shut. Almost none and you interview badly.</p>
  <p>Each month brings one decision you cannot skip, then three chunks of time to spend. Land a job before the lease runs out.</p>
@@ -292,13 +319,13 @@ title:()=>`<h1 tabindex="-1">Swallow Your Pride</h1>
  <div class="end">${btn('start',0,'Start month 25','go')}</div>`,
 event:()=>{const e=event();return `${when()}<h2 tabindex="-1">${e.t}</h2><p>${e.p}</p><div class="list">${e.c.map((c,i)=>{
   const [n,fx,,set,need]=c,poor=fx.$<0&&S.$+fx.$<0,lock=need&&S.po<need.po?`Needs Portfolio ${need.po}, you have ${S.po}`:poor?'You cannot afford this':'';
-  const extra=set?(set.gig?'<span class="up">Unlocks cafe shifts</span>':'')+(set.to$?`<span class="up">Savings back to ${cash(set.to$)}</span>`:'')+(set.bills?'<span class="up">Bills −$350 a month</span>':''):'';
+  const extra=set?(set.gig?'<span class="up">Unlocks cafe shifts</span>':'')+(set.to$?`<span class="up">Savings back to ${cash(set.to$)}</span>`:'')+(set.bills?`<span class="up">Bills −${cash(S.bills-set.bills)} a month</span>`:'')+(set.atl?'<span class="dn">Living there drains energy every month</span><span class="dn">Leaves the LA cafe behind</span>':''):'';
   return btn('choose',i,`${n}<span class="fx">${lock?`<span>${lock}</span>`:chips(fx)+extra}</span>`,'',lock)}).join('')}</div>`},
 plan:()=>{const none=S.slots<1,last=S.m===MONTHS;return `${when()}<h2 tabindex="-1">${none?'The month is spent':'What will you do with your time?'}</h2>
  <div class="slots">${[0,1,2].map(i=>`<i class="${i<S.slots?'':'x'}"></i>`).join('')}<span>${S.slots} of 3 left</span></div>
- <div class="acts">${Object.entries(ACTS).map(([k,a])=>{
+ <div class="acts">${Object.entries(ACTS).filter(([k])=>k!=='buffet').map(([k,a])=>{if(k==='shift'&&S.atl)a=ACTS.buffet;
   let n=a.n,fx=chips(a.fx),lock='';
-  if(k==='shift'&&!S.gig){n='Ask the cafe for work';if(S.pr>60)lock='Too proud. Pride must be 60 or less';else fx=chips({...a.fx,pr:-10})}
+  if(k==='shift'&&!S.gig&&!S.atl){n='Ask the cafe for work';if(S.pr>60)lock='Too proud. Pride must be 60 or less';else fx=chips({...a.fx,pr:-10})}
   if(!lock&&a.fx.en<0&&S.en<=0)lock='No energy left';
   const st={tools:'to',folio:'po',people:'co'}[k];if(!lock&&st&&S[st]>=8)lock='As good as it gets';
   return btn('act',k,`<svg viewBox="0 0 34 34" aria-hidden="true">${ICON[k]}</svg><span>${n}<span class="fx">${lock?`<span>${lock}</span>`:fx}</span></span>`,'',none||lock)}).join('')}
@@ -310,10 +337,10 @@ jobs:()=>`${when()}<h2 tabindex="-1">Job listings</h2><p>Applying takes one chun
 offer:()=>{const j=JOBS[S.offer];return `${when()}<h2 tabindex="-1">You got an offer: ${j.n}</h2><p>${j.w.split('.')[0]}. They want an answer today. It may not be the job you pictured. It may be exactly the one you need.</p>
  <div class="list">${btn('accept',0,'Accept the job<span class="fx"><span class="up">Ends the search</span></span>','go')}${btn('decline',0,`Turn it down and keep looking<span class="fx">${chips({pr:10})}</span>`)}</div>`},
 end:()=>{const j=JOBS.find(j=>j.id===S.end);
- const [t,p]=j?[j.n,j.e]:S.end==='home'?['Back to your old bedroom','The money ran out twice, so you pack the flat into nine boxes. It feels like losing. Your mother has already cleared a desk by the window and put a lamp on it.']:
-  ['Still looking',S.gig?'No offer yet. But you know every regular by name, the rent is paid, and there is a sketchbook under the counter. A year ago you could not have said any of that.':'The lease ends and so does the year. No offer yet. You have better work than you had, and you know which doors you walked past.'];
- return `<p class="when">${j?`Hired after ${24+S.m} months`:'After 36 months'}</p><h1 tabindex="-1">${t}</h1><p>${p}</p>
- <p>You worked ${S.shifts} cafe ${S.shifts===1?'shift':'shifts'}, heard “no” ${S.no} ${S.no===1?'time':'times'} and swallowed ${S.gulp} points of pride.</p>
+ const [t,p]=j?[j.n,j.e]:S.end==='home'?S.atl?['Stuck in Atlanta','The money ran out twice, even with free rent. Your father takes over your bank account and your mother signs you up for a job at the bank. The cat is the only one here who does not ask about your plan.']:['Back to your old bedroom','The money ran out twice, so you pack the flat into nine boxes and fly to Atlanta after all. Your father says nothing about the drawing, all the way from the airport. It is the loudest nothing you have ever heard.']:
+  ['Still looking',S.atl?'No offer yet. You are at your childhood desk at two in the morning, drawing, and there is a plate of cut fruit outside the door. Nobody knocked. You still want to leave. You eat the fruit.':S.gig?'No offer yet. But you know every regular by name, the rent is paid, and there is a sketchbook under the counter. A year ago you could not have said any of that.':'The lease ends and so does the year. No offer yet. You have better work than you had, and you know which doors you walked past.'];
+ return `<p class="when">${j?`Hired after ${24+S.m} months`:'After 36 months'}</p><h1 tabindex="-1">${t}</h1><p>${p}${j&&S.atl?' You book a one-way flight back to LA. At the gate your father hands you a bag of oranges and does not know what to say. Neither do you.':''}</p>
+ <p>You worked ${S.shifts} ${S.shifts===1?'shift':'shifts'}, heard “no” ${S.no} ${S.no===1?'time':'times'} and swallowed ${S.gulp} points of pride.</p>
  <p class="when">Jobs landed: ${album.length} of ${JOBS.length}</p>${albumHtml()}
  <div class="end">${btn('start',0,'Try another year','go')}${btn('title',0,'Title screen')}</div>`}
 };
@@ -323,7 +350,7 @@ function render(focus){
  const bar=(n,v,c='')=>`<div><small>${n}</small><span class="n">${v}</span><div class="bar ${c}"><i style="width:${v}%"></i></div></div>`;
  $('hud').innerHTML=`<div><small>Savings</small><span class="n">${cash(S.$)}</span><small>Bills ${cash(S.bills)}</small></div>${bar('Energy',S.en)}${bar('Pride',S.pr,'p')}
  <div class="pips">${['po','to','co'].map(k=>`<div role="img" aria-label="${NAME[k]} ${S[k]} of 8"><span>${NAME[k]}</span>${[1,2,3,4,5,6,7,8].map(i=>`<i class="${i<=S[k]?'on':''}"></i>`).join('')}</div>`).join('')}</div>`;
- $('scene').innerHTML=`<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[S.at]()}${juno()}${S.view==='end'&&S.end!=='home'&&S.end!=='still'?confetti():''}</svg><div id="say" aria-live="polite"><b>Juno</b>${S.say}</div>`;
+ $('scene').innerHTML=`<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[S.at]()}${ray()}${S.view==='end'&&S.end!=='home'&&S.end!=='still'?confetti():''}</svg><div id="say" aria-live="polite"><b>Ray</b>${S.say}</div>`;
  $('panel').innerHTML=VIEW[S.view]();
  if(focus){const h=$('panel').querySelector('h1,h2');h.focus({preventScroll:true});scrollTo(0,0)}
 }
