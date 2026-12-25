@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swallow Your Pride</title>
-<meta name="claude:search" content="A cute single-player life sim about finding a job. You guide Ray, a permanently tired game artist in Los Angeles laid off two years ago, through twelve months of humbling forced choices, including moving back in with his parents in Atlanta, cafe shifts, skill building and job applications while managing savings, energy and pride. Strawberry pink illustrated scenes with a chibi character and a cat. Decision game, visual novel, job hunt simulator with seven job endings.">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A cute single-player life sim about finding a job. You guide Ray, a permanently tired game artist in Los Angeles laid off two years ago, through twelve months of humbling forced choices, including moving back in with his parents in Atlanta, cafe shifts, skill building and job applications while managing savings, energy and pride. Strawberry pink illustrated scenes with a chibi character and a cat. Decision game, visual novel, job hunt simulator with seven job endings. A button switches everything between English and Mandarin Chinese (放下身段).">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--pink:#ffb9ca;--deep:#e8446f;--ink:#2d2558;--soft:#665d8c;--butter:#ffd95e;--milk:#fffafc;--line:#f3d3df;--pale:#ffeaf0}
 *{box-sizing:border-box;min-width:0}
@@ -34,6 +34,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;m
 #say{position:absolute;left:12px;right:12px;bottom:12px;background:var(--milk);border-radius:18px;padding:10px 16px 12px;min-height:76px}
 #say b{color:var(--deep);font-size:15px;display:block}
 #panel{background:var(--milk);border-radius:26px;padding:clamp(18px,2.6vw,30px);display:flex;flex-direction:column}
+#lang{position:absolute;top:10px;right:10px;min-height:44px;padding:8px 16px;font-size:16px;background:var(--butter);box-shadow:0 3px 0 #dfae22}
+#lang:hover{background:#ffe48a}
+:lang(zh) body{font-family:Nunito,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;line-height:1.6}
+:lang(zh) :is(h1,h2,b,button,.n){font-family:Fredoka,"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",sans-serif;font-weight:500;letter-spacing:.02em}
 .when{color:var(--soft);font-weight:700;font-size:14px;margin:0 0 6px}
 button{font-size:17px;color:var(--ink);cursor:pointer;border:0;background:var(--pale);border-radius:18px;padding:12px 16px;min-height:48px;text-align:left;box-shadow:0 4px 0 var(--line);line-height:1.25}
 button:hover:not(:disabled){background:#ffdbe6}
@@ -87,7 +91,7 @@ button.go:disabled{background:#f3f0f6;box-shadow:none}
 <body>
 <div id="app">
  <header id="hud" aria-label="Ray's status"></header>
- <main><section id="scene" aria-label="Ray"></section><section id="panel"></section></main>
+ <main><section id="scene"><div id="art"></div><button type="button" id="lang" lang="zh-CN">中文</button></section><section id="panel"></section></main>
 </div>
 <script>
 {
@@ -199,7 +203,85 @@ const ACTS={
 };
 const REJECT=['“We have decided to move forward with other candidates.”','Silence. The listing is up again with a lower salary.','Four interviews, then a two-line email.','The role was cancelled the morning after my interview.'];
 
-const fresh=()=>({view:'title',m:1,$:3000,en:75,pr:90,po:2,to:0,co:1,gig:0,atl:0,lie:0,bills:1400,slots:3,at:'room',say:'Two years ago I had a badge, a team and a desk plant. I still have the plant.',shifts:0,no:0,gulp:0,tries:{},sent:[],mood:''});
+const OPENING='Two years ago I had a badge, a team and a desk plant. I still have the plant.';
+/* ---------- languages ----------
+   Game data is written in English above. The lists below hold the Chinese in the same order, and T maps one to the other.
+   Saved state keeps the English line, so switching mid-game translates what is on screen at once. */
+let lang='en';
+try{if(localStorage.getItem('pride-lang')==='zh')lang='zh'}catch{}
+const L=(en,zh)=>lang==='zh'?zh:en, T=new Map();
+const t=s=>Array.isArray(s)?s.map(t).join(L(' ','')):lang==='zh'?T.get(s)??s:s;
+const ZH_EVENTS=[ /* title, story, then label + reply for each choice; the last two are the BAIL variants */
+['“先从厕所刷起”','你以前常坐着画怪物的那家咖啡馆在招人。店长二十二岁，初中时玩过你做的游戏。他把拖把从柜台上推过来：无薪试工一小时，先刷厕所。',
+ '接过拖把','他想跟我合影。我手里还拿着马桶搋子。','这周末去后厨洗碗，拿现金，不露面','在后厨待了两天。没人看见我。我确认过。','告诉他你做过四款上市的游戏','他说：“我知道啊，所以才这么让人难过。”'],
+['“所以没人要你？”','终于有招聘官打来电话。她把你被裁之后的月份一个个数出声来，整整二十六个，然后问你：到底有什么毛病是简历上看不出来的？',
+ '实话实说：“我投了四百份，没有一家要我。”','她沉默了很久，然后不再照着稿子念了。','说你自己开了工作室','我和一只猫，叫“工作室”有点夸张了。','挂电话','爽了整整九秒。'],
+['你带过的实习生当上美术总监了','给图层命名还是你教普莉娅的。现在她有独立办公室，手下三十个人，还发了一篇文章，叫《那些被我超越的前辈》。她正在招人。',
+ '低声下气求她内推','我写的是：“普莉娅你好，不知道你还记不记得我。”她记得。','在她的帖子下面留言恭喜','她回了一个赞。就一个大拇指。','屏蔽她','我屏蔽了她，然后用浏览器去看她的主页。'],
+['亚特兰大，免房租','父母从佐治亚打来电话。你的旧房间空着，不收房租，想住多久住多久。你十八岁就逃去了洛杉矶，就是为了离开那个家，之后每次回去都是煎熬。你妈说：“早就知道你画画会是这个下场。回来吧。”',
+ '收拾行李，开车搬回亚特兰大','带着一只猫开了三千多公里。我爸开门第一句话：“你怎么老成这样。”','留在洛杉矶，但开口求他们借钱','他开了免提，几个姑姑都在。那个数字我说了两遍。','“我宁可睡车里。”','她说：“那到时候别打电话来。”房租还是要交。'],
+['这道美术测试，画的就是你的作品','一家公司要你先做五天免费测试，才肯跟你谈：“请模仿这张参考图的风格。”参考图里的角色就是你设计的。他们不知道。他们还说，大多数应聘者达不到这个水平。',
+ '做。免费模仿你自己','反馈是：“很接近了，但少了原作的灵魂。”','告诉他们这是谁画的','他们说：“哇，大神！”然后还是让我把测试做了。','退出','我很有尊严地关掉了网页。我有很多尊严。我没有工作。'],
+['关于那个“工作室”','招聘官拉你进了客户的视频会议，对面坐着六个人。其中一个说：“我查了你工作室的地址，那是一家洗衣店。”',
+ '当着六个人的面坦白','没人说话。后来有个人私信我：“2009年我也这么干过。”','说洗衣店在楼下','他们让我把摄像头转过去看看。'],
+['“这是我儿子，在家休息呢。”','你妈摆了一桌，对四十个客人说你是回来“帮忙打理院子”的。一位世交放慢语速、提高嗓门问你：有没有考虑过找份正经工作？',
+ '当着全桌人说你被裁了','我妈离开了房间。后来有三个人来找我，说的都是同样的经历。','给大家添茶，一句话不说','有个叔叔往我手里塞了点钱，好像我还是九岁。','端着盘子躲进车库','从我爸的车里看割草机，视野非常好。'],
+['穿上恐龙服，四百美元','格伦代尔一家商场要给新游戏做活动，找人穿玩偶服，六小时，不许说话。玩偶是小飞龙波波。波波是你设计的，海报上没有你的名字。',
+ '钻进玩偶服','有个小孩抱住我，说波波是他最好的朋友。我在里面哭了。戴着爪子很难擦眼泪。','在旁边发传单就好','里面那个人走路的样子一直不对。','从自己的海报前走过去，离开','那个走路动作是我设计的。'],
+['爸爸给你打印了几份工作','你小时候的床上放着一个文件夹。卖保险，银行柜员，超市夜班理货，而你的老同学现在是那里的区域经理。你爸已经给他打过电话了。明天面试，衬衫他都替你熨好了。',
+ '穿上衬衫，去上夜班','入职培训是我老同学讲的。他以前抄我作业。','把作品集一页一页翻给爸爸看','他看了很久，说：“手画得不错。”这句话我等了三十年。','把文件夹扔进回收箱','他又捡回来了。晚饭前，它又躺在我床上。'],
+['前老板冲你打响指','当年照着卡片念你裁员通知的那位总监，正和新团队坐在四号桌。他打着响指找你要燕麦奶。他正眼看着你的脸，没认出来。',
+ '把燕麦奶端过去，然后求他给份工作','他的脸一直红到耳根。他给了我一个联系人，还有两美元小费。','躲在糕点柜后面，等他走','在地上蹲了四十分钟。有个小朋友发现了我，她没告密。','把作品集放到他桌上','他自己的团队传着看了起来。他只好说，他以前认识我。'],
+['你就是反面教材','为了学新工具，你报了个入门班，同学全是十九岁。第一周，老师放了一页幻灯片，标题是《过时的美术：千万别这么画》。图是从你作品集里截的。',
+ '举手：“那张是我画的。”','全场安静。后来他让我课后留下，免费教了我。','改报付费私教课','我的老师二十三岁，叫我“叔”。','退出课堂','过时。我盯着那页看到凌晨四点。'],
+['你的外科医生表弟','家里为表弟摆宴，他给父母买了房子。你被安排在小孩那桌。敬酒的时候，你爸看着你说：“有的孩子，慢一点。”',
+ '站起来给表弟敬酒','后来他来找我，说他讨厌自己的工作。他认识一个带设计团队的人。','整晚给小朋友画龙','这是我遇到过最好的评审团。毒舌，但公正。','沿着公路走回家','六公里多，没有人行道。这就是佐治亚。'],
+['刷卡失败','韩国城，老同事的生日聚餐，除了你人人都有工作。账单八个人平摊。服务员走回来，当着所有人的面问：“先生，您还有别的卡吗？”',
+ '“我付不起。我好几年没工作了。”','马库斯替我付了。后来有两个人告诉我，他们每个月都在害怕。','在桌子底下发消息找朋友借钱','他转了，备注写着“房租？？”那个软件把它公开了。','刷应急信用卡，保持微笑','我只喝了水，吃了一碗白饭。一百九十美元。'],
+['这个AI是用你的画训练的','一家公司花钱请画师修AI图里的手。你打开第一个文件，有人忘了删提示词：上面指名要你的画风。他们想请你把手指修好。',
+ '修手指','四百只手。发票上要填我的名字。他们早就有了。','向他们推销真正的手绘','他们说：“等等，你是真人？”然后买了六张。','拒绝，并说明原因','他们感谢我的反馈。那封信多半也是AI写的。'],
+['去给学生们买咖啡','48小时极限游戏开发赛。你比所有人都大十岁。队里已经有美术了，是个大二学生。他们缺个跑腿买咖啡的，也许还能帮他上上色。',
+ '买咖啡，给他的画上色','凌晨四点，他问我怎么能画得像活的一样。我教了他。我都忘了自己有多爱这个。','问能不能改当导师','他们说行啊。直到星期天才有人来问我问题。','回家','我看他们的直播，一直看到天亮。'],
+['“那就是不走了吧？”','你妈给你买了张书桌。她是好意，你却喘不过气来。她还想把你的车转给你爸，再把你洛杉矶的手机号注销掉。',
+ '真心实意地谢谢她','她飞快地拍了一下我的头，好像怕被咬。','给洛杉矶所有还认识的人写信','标题是：“我还在。”十一个人回了信。','留着号码，一个人去车里坐着','323开头。这是那个地方留给我的最后一点东西。'],
+['房东找到别人了','租约到期，一个有正经工作的男人出了更高的价。房东说，今天过来的话，可以听你说两句。那个人也在场，正在参观你的卧室。',
+ '当着他的面求情','那个人看了看我的画，撤回了报价。房东给我减了五百。','把卧室租出去，自己睡厨房','他有一支长号。猫现在睡他那屋。','昂着头把房子交出去','还有一个月。到时候就知道我是什么做的了。'],
+['你没钱了','账户空了。这一次，还有人或者什么东西能接住你。不会有第二次。',
+ '找前女友借钱','我还没解释完她就转了。她未婚夫给我点了个赞。','卖掉数位板','买的是个十几岁的女孩。她问我是不是“也不画了”。','找爸爸要零花钱','他做了一张表格，其中一栏叫“零食”。'],
+['你没钱了','账户空了。这一次，还有人或者什么东西能接住你。不会有第二次。',
+ '找前女友借钱','我还没解释完她就转了。她未婚夫给我点了个赞。','卖掉数位板','买的是个十几岁的女孩。她问我是不是“也不画了”。','跟朋友换到一间没窗户的小屋','以前是个储物间。我伸手能同时摸到两面墙。']];
+const ZH_JOBS=[
+['资深游戏美术','月瓣工作室，1204人应聘。','你又有工牌了。上班第一天，你在桌上放了一只小小的咖啡杯。所有主管里，只有你会对给咖啡机加豆子的人说谢谢。'],
+['独立游戏美术','三个人加一条狗，一年合同。','暂时还没有医保，但这款游戏古怪又可爱，制作名单里有你的名字。'],
+['App界面设计师','诊所预约软件，688人应聘。','预约软件里没人打怪。但因为你，某位奶奶找到了该按的按钮，而你五点准时下班。'],
+['游戏美术老师','社区大学，晚间课程。','二十二个学生，其中一个走到哪儿都在画龙。当年没人告诉你的事，你全都告诉她。'],
+['初级3D美术','组长是你带过的实习生。','普莉娅也很紧张。第一次评审时她说：“这是你教我的。”你又回到了那栋楼，低了一层，正在往上爬。'],
+['宠物粮插画师','给罐头画开心的小狗。','全国的货架上都有你画的狗。六号货架前，一个小孩冲它挥手。这份工作稳定、有点傻，而且是你的。'],
+['咖啡馆店长','老板想退休，需要做满9个班。','墙是你亲手画的。每到星期四，后屋坐满被裁的美术，第一杯咖啡免费。']];
+const ZH_ACTS={
+ shift:['去咖啡馆上班','有人用一幅画当小费。','我现在会拉爱心了。','“大杯燕麦澳白，这位……巨宝？”','有客人说我看着很累。我就长这样。'],
+ tools:['学习新工具','崩溃了两次，然后它动了！','又变回新手了，浑身难受。','哦，原来那个按钮是干这个的。'],
+ folio:['画一张作品集','你来啦，小龙。','三个小时过去了，我都没发觉。','这张比我以前的都好。'],
+ people:['出去认识人','我说我“在过渡期”，她说“我也是”。','打了两个招呼，收了一张名片。','原来开口求人也是要练的。'],
+ buffet:['去爸爸朋友的店里收盘子','他付我现金，外加人生建议。','我三年级的老师留了小费，还留了一个眼神。','我爸来吃饭，专门坐在我负责的区。'],
+ rest:['和猫一起休息','猫打呼噜，算是一种药。','今天不开电脑。','睡了十一个小时，脸还是老样子。']};
+const ZH_REJECT=['“我们决定推进其他候选人。”','石沉大海。职位又挂出来了，工资还更低。','面了四轮，换来两行字的邮件。','面试完的第二天早上，这个岗位取消了。'];
+{
+ const zip=(en,zh)=>en.forEach((s,i)=>T.set(s,zh[i]));
+ [...EVENTS.flat(),...BAIL].forEach((e,i)=>zip([e.t,e.p,...e.c.flatMap(c=>[c[0],c[2]])],ZH_EVENTS[i]));
+ JOBS.forEach((j,i)=>zip([j.n,j.w,j.e],ZH_JOBS[i]));
+ for(const k in ACTS)zip([ACTS[k].n,...ACTS[k].say],ZH_ACTS[k]);
+ zip(REJECT,ZH_REJECT);
+ zip(Object.values(NAME),['存款','精力','自尊','作品集','新工具','人脉']);
+ zip([OPENING,'Month twenty-five. Deep breath.','“Is the mop still free?” It was. He did not even look surprised.','They said yes. I made them say it twice.','Next time I will know their questions.',
+  'I turned down a job. In this market. Am I brave or silly?','Card declined. The cat is looking at me.','I burned out. I spent most of this month in bed, so there is only time for one thing.',
+  'I start Monday.','My old glow stars are still on the ceiling.','Not yet is not the same as never.'],
+ ['两年前，我有工牌、有团队，还有一盆桌上的绿植。绿植还在。','第二十五个月。深呼吸。','“拖把还在吗？”还在。他一点也不惊讶。','他们说要我。我让他们又说了一遍。','下次我就知道他们要问什么了。',
+  '我拒绝了一份工作。在这种行情下。我是勇敢还是傻？','刷卡失败。猫在看着我。','我累垮了，这个月大半时间躺在床上，只够做一件事。',
+  '我星期一上班。','天花板上的夜光星星还在。','还没有，不等于永远不会有。']);
+}
+
+const fresh=()=>({view:'title',m:1,$:3000,en:75,pr:90,po:2,to:0,co:1,gig:0,atl:0,lie:0,bills:1400,slots:3,at:'room',say:OPENING,shifts:0,no:0,gulp:0,tries:{},sent:[],mood:''});
 let S=fresh(), album=[];
 try{album=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 if(!Array.isArray(album))album=[];
@@ -208,12 +290,12 @@ const event=()=>[S.view==='bail'?BAIL:EVENTS[S.m-1]].flat().find(e=>!e.if||e.if(
 function gain(fx){for(const k in fx){const v=S[k]+fx[k];
   S[k]=k==='$'?v:clamp(v,0,k==='en'||k==='pr'?100:8);
   if(k==='pr'&&fx[k]<0)S.gulp-=fx[k]}}
-const chips=fx=>Object.entries(fx).map(([k,v])=>`<span class="${v>0?'up':'dn'}">${NAME[k]} ${v>0?'+':'−'}${k==='$'?'$':''}${Math.abs(v).toLocaleString('en-US')}</span>`).join('');
+const chips=fx=>Object.entries(fx).map(([k,v])=>`<span class="${v>0?'up':'dn'}">${t(NAME[k])} ${v>0?'+':'−'}${k==='$'?'$':''}${Math.abs(v).toLocaleString('en-US')}</span>`).join('');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-function lacks(j){const l=[];if(j.sh&&S.atl)return ['The cafe is in LA. You are not'];for(const k in j.r)if(S[k]<j.r[k])l.push(`${NAME[k]} ${S[k]}/${j.r[k]}`);
-  if(j.sh&&S.shifts<j.sh)l.push(`Shifts ${S.shifts}/${j.sh}`);
-  if(j.pr&&S.pr>j.pr)l.push(`Pride must be ${j.pr} or less`);return l}
+function lacks(j){const l=[];if(j.sh&&S.atl)return [L('The cafe is in LA. You are not','咖啡馆在洛杉矶，你不在')];for(const k in j.r)if(S[k]<j.r[k])l.push(`${t(NAME[k])} ${S[k]}/${j.r[k]}`);
+  if(j.sh&&S.shifts<j.sh)l.push(`${L('Shifts','班次')} ${S.shifts}/${j.sh}`);
+  if(j.pr&&S.pr>j.pr)l.push(L(`Pride must be ${j.pr} or less`,`自尊需不高于${j.pr}`));return l}
 function odds(j){let o=j.o+(S.tries[j.id]||0)*10;for(const k in j.r)o+=(S[k]-j.r[k])*7;
   if(S.pr<15)o-=15;if(S.en<20)o-=15;return clamp(o,5,95)}
 
@@ -231,7 +313,7 @@ const DO={
  back(){S.view='plan'},
  apply(i){const j=JOBS[i],win=Math.random()*100<odds(j);S.slots--;S.sent.push(j.id);gain({en:-6});S.at='office';
   if(win){S.offer=i;S.view='offer';S.mood='joy';S.say='They said yes. I made them say it twice.'}
-  else{S.no++;S.tries[j.id]=(S.tries[j.id]||0)+1;gain({pr:-6});S.view='plan';S.mood='sad';S.say=pick(REJECT)+' Next time I will know their questions.'}},
+  else{S.no++;S.tries[j.id]=(S.tries[j.id]||0)+1;gain({pr:-6});S.view='plan';S.mood='sad';S.say=[pick(REJECT),'Next time I will know their questions.']}},
  accept(){end(JOBS[S.offer].id)},
  decline(){gain({pr:10});S.view='plan';S.mood='';S.say='I turned down a job. In this market. Am I brave or silly?'},
  month(){S.$-=S.bills;
@@ -307,60 +389,79 @@ const confetti=()=>Array.from({length:22},(_,i)=>`<rect class="conf" style="anim
 
 /* ---------- screens ---------- */
 const btn=(act,arg,html,cls='',off='')=>`<button type="button" id="b-${act}-${arg}" data-do="${act}" data-arg="${arg}" class="${cls}" ${off?'disabled':''}>${html}</button>`;
-const when=()=>`<p class="when">${S.atl?'Atlanta':'Los Angeles'}, month ${24+S.m} without a studio job. ${MONTHS-S.m?`${MONTHS-S.m} to go`:'The last one'}</p>`;
-const albumHtml=()=>`<ul class="album" aria-label="Jobs landed">${JOBS.map(j=>`<li class="${album.includes(j.id)?'got':''}">${album.includes(j.id)?j.n:'Not found yet'}</li>`).join('')}</ul>`;
+const fxs=(txt,c='')=>`<span class="${c}">${txt}</span>`;
+const when=()=>{const n=MONTHS-S.m;return `<p class="when">${L(`${S.atl?'Atlanta':'Los Angeles'}, month ${24+S.m} without a studio job. ${n?`${n} to go`:'The last one'}`,`${S.atl?'亚特兰大':'洛杉矶'}，失业第${24+S.m}个月，${n?`还剩${n}个月`:'最后一个月'}`)}</p>`};
+const albumHtml=()=>`<ul class="album" aria-label="${L('Jobs landed','拿到过的工作')}">${JOBS.map(j=>`<li class="${album.includes(j.id)?'got':''}">${album.includes(j.id)?t(j.n):L('Not found yet','尚未解锁')}</li>`).join('')}</ul>`;
 const VIEW={
-title:()=>`<h1 tabindex="-1">Swallow Your Pride</h1>
- <p>Ray was a game artist in Los Angeles until the layoffs. That was two years ago, and he has not slept properly since. The savings are nearly gone, the lease ends in twelve months, and the market is not waiting for him.</p>
+title:()=>`<h1 tabindex="-1">${L('Swallow Your Pride','放下身段')}</h1>
+ ${L(`<p>Ray was a game artist in Los Angeles until the layoffs. That was two years ago, and he has not slept properly since. The savings are nearly gone, the lease ends in twelve months, and the market is not waiting for him.</p>
  <p><b>Savings</b> pay ${cash(1400)} of bills every month. <b>Energy</b> is what everything costs. Run out and you burn out.</p>
  <p><b>Pride</b> is the tricky one. Too much and some doors stay shut. Almost none and you interview badly.</p>
- <p>Each month brings one decision you cannot skip, then three chunks of time to spend. Land a job before the lease runs out.</p>
- ${album.length?'<p class="when">Jobs you have landed so far</p>'+albumHtml():''}
- <div class="end">${btn('start',0,'Start month 25','go')}</div>`,
-event:()=>{const e=event();return `${when()}<h2 tabindex="-1">${e.t}</h2><p>${e.p}</p><div class="list">${e.c.map((c,i)=>{
-  const [n,fx,,set,need]=c,poor=fx.$<0&&S.$+fx.$<0,lock=need&&S.po<need.po?`Needs Portfolio ${need.po}, you have ${S.po}`:poor?'You cannot afford this':'';
-  const extra=set?(set.gig?'<span class="up">Unlocks cafe shifts</span>':'')+(set.to$?`<span class="up">Savings back to ${cash(set.to$)}</span>`:'')+(set.bills?`<span class="up">Bills −${cash(S.bills-set.bills)} a month</span>`:'')+(set.atl?'<span class="dn">Living there drains energy every month</span><span class="dn">Leaves the LA cafe behind</span>':''):'';
-  return btn('choose',i,`${n}<span class="fx">${lock?`<span>${lock}</span>`:chips(fx)+extra}</span>`,'',lock)}).join('')}</div>`},
-plan:()=>{const none=S.slots<1,last=S.m===MONTHS;return `${when()}<h2 tabindex="-1">${none?'The month is spent':'What will you do with your time?'}</h2>
- <div class="slots">${[0,1,2].map(i=>`<i class="${i<S.slots?'':'x'}"></i>`).join('')}<span>${S.slots} of 3 left</span></div>
+ <p>Each month brings one decision you cannot skip, then three chunks of time to spend. Land a job before the lease runs out.</p>`,
+ `<p>阿瑞原本在洛杉矶做游戏美术，直到被裁。那是两年前的事，从那以后他就没睡过一个好觉。存款快花光了，租约还有十二个月，而就业市场不等人。</p>
+ <p><b>存款</b>每个月要付${cash(1400)}的账单。做什么都要花<b>精力</b>，用光了人就会垮。</p>
+ <p><b>自尊</b>最难拿捏。太高，有些门进不去；太低，面试会搞砸。</p>
+ <p>每个月都有一个躲不掉的抉择，之后有三段时间可以安排。在租约到期之前找到工作吧。</p>`)}
+ ${album.length?`<p class="when">${L('Jobs you have landed so far','你拿到过的工作')}</p>`+albumHtml():''}
+ <div class="end">${btn('start',0,L('Start month 25','开始第25个月'),'go')}</div>`,
+event:()=>{const e=event();return `${when()}<h2 tabindex="-1">${t(e.t)}</h2><p>${t(e.p)}</p><div class="list">${e.c.map((c,i)=>{
+  const [n,fx,,set,need]=c,poor=fx.$<0&&S.$+fx.$<0,
+   lock=need&&S.po<need.po?L(`Needs Portfolio ${need.po}, you have ${S.po}`,`需要作品集${need.po}，你现在是${S.po}`):poor?L('You cannot afford this','你付不起'):'';
+  const x=[];if(set){
+   if(set.gig)x.push(fxs(L('Unlocks cafe shifts','解锁咖啡馆排班'),'up'));
+   if(set.to$)x.push(fxs(L(`Savings back to ${cash(set.to$)}`,`存款回到${cash(set.to$)}`),'up'));
+   if(set.bills)x.push(fxs(L(`Bills −${cash(S.bills-set.bills)} a month`,`每月账单 −${cash(S.bills-set.bills)}`),'up'));
+   if(set.atl)x.push(fxs(L('Living there drains energy every month','住在那里每月都消耗精力'),'dn'),fxs(L('Leaves the LA cafe behind','失去洛杉矶的咖啡馆工作'),'dn'))}
+  return btn('choose',i,`${t(n)}<span class="fx">${lock?fxs(lock):chips(fx)+x.join('')}</span>`,'',lock)}).join('')}</div>`},
+plan:()=>{const none=S.slots<1,last=S.m===MONTHS,open=JOBS.filter(j=>!lacks(j).length&&!S.sent.includes(j.id)).length;
+ return `${when()}<h2 tabindex="-1">${none?L('The month is spent','这个月过完了'):L('What will you do with your time?','这段时间怎么安排？')}</h2>
+ <div class="slots">${[0,1,2].map(i=>`<i class="${i<S.slots?'':'x'}"></i>`).join('')}<span>${L(`${S.slots} of 3 left`,`还剩${S.slots}段，共3段`)}</span></div>
  <div class="acts">${Object.entries(ACTS).filter(([k])=>k!=='buffet').map(([k,a])=>{if(k==='shift'&&S.atl)a=ACTS.buffet;
-  let n=a.n,fx=chips(a.fx),lock='';
-  if(k==='shift'&&!S.gig&&!S.atl){n='Ask the cafe for work';if(S.pr>60)lock='Too proud. Pride must be 60 or less';else fx=chips({...a.fx,pr:-10})}
-  if(!lock&&a.fx.en<0&&S.en<=0)lock='No energy left';
-  const st={tools:'to',folio:'po',people:'co'}[k];if(!lock&&st&&S[st]>=8)lock='As good as it gets';
-  return btn('act',k,`<svg viewBox="0 0 34 34" aria-hidden="true">${ICON[k]}</svg><span>${n}<span class="fx">${lock?`<span>${lock}</span>`:fx}</span></span>`,'',none||lock)}).join('')}
- ${btn('jobs',0,`<svg viewBox="0 0 34 34" aria-hidden="true">${ICON.jobs}</svg><span>Look at job listings<span class="fx"><span>${(n=>n?`${n} you could apply for`:S.sent.length?'Nothing else open to you this month':'None you qualify for yet')(JOBS.filter(j=>!lacks(j).length&&!S.sent.includes(j.id)).length)}</span></span></span>`)}</div>
- <div class="end">${btn('month',0,`${last?'Finish the year':'End the month'} and pay ${cash(S.bills)}`,none?'go':'')}</div>`},
-jobs:()=>`${when()}<h2 tabindex="-1">Job listings</h2><p>Applying takes one chunk of time and 6 energy. A no costs 6 pride, but your odds there go up by 10. One try per listing each month.</p>
- <div class="list">${JOBS.map((j,i)=>{const l=lacks(j),sent=S.sent.includes(j.id),off=l.length||sent||S.slots<1;return `<div class="job"><div><b>${j.n}</b><p>${j.w}</p><div class="fx">${l.length?l.map(x=>`<span class="dn">${x}</span>`).join(''):`<span class="up">${odds(j)}% chance</span>`}</div></div>${btn('apply',i,sent?'Applied':l.length?'Not yet':S.slots<1?'No time':'Apply','',off)}</div>`}).join('')}</div>
- <div class="end">${btn('back',0,'Back to the month')}</div>`,
-offer:()=>{const j=JOBS[S.offer];return `${when()}<h2 tabindex="-1">You got an offer: ${j.n}</h2><p>${j.w.split('.')[0]}. They want an answer today. It may not be the job you pictured. It may be exactly the one you need.</p>
- <div class="list">${btn('accept',0,'Accept the job<span class="fx"><span class="up">Ends the search</span></span>','go')}${btn('decline',0,`Turn it down and keep looking<span class="fx">${chips({pr:10})}</span>`)}</div>`},
+  let n=t(a.n),fx=chips(a.fx),lock='';
+  if(k==='shift'&&!S.gig&&!S.atl){n=L('Ask the cafe for work','去咖啡馆求份工作');if(S.pr>60)lock=L('Too proud. Pride must be 60 or less','拉不下脸，自尊需降到60以下（含）');else fx=chips({...a.fx,pr:-10})}
+  if(!lock&&a.fx.en<0&&S.en<=0)lock=L('No energy left','没有精力了');
+  const st={tools:'to',folio:'po',people:'co'}[k];if(!lock&&st&&S[st]>=8)lock=L('As good as it gets','已经满级');
+  return btn('act',k,`<svg viewBox="0 0 34 34" aria-hidden="true">${ICON[k]}</svg><span>${n}<span class="fx">${lock?fxs(lock):fx}</span></span>`,'',none||lock)}).join('')}
+ ${btn('jobs',0,`<svg viewBox="0 0 34 34" aria-hidden="true">${ICON.jobs}</svg><span>${L('Look at job listings','看看招聘信息')}<span class="fx">${fxs(open?L(`${open} you could apply for`,`有${open}个可以投`):S.sent.length?L('Nothing else open to you this month','这个月没有别的可投了'):L('None you qualify for yet','暂时没有符合条件的'))}</span></span>`)}</div>
+ <div class="end">${btn('month',0,L(`${last?'Finish the year':'End the month'} and pay ${cash(S.bills)}`,`${last?'结束这一年':'结束本月'}，支付${cash(S.bills)}`),none?'go':'')}</div>`},
+jobs:()=>`${when()}<h2 tabindex="-1">${L('Job listings','招聘信息')}</h2><p>${L('Applying takes one chunk of time and 6 energy. A no costs 6 pride, but your odds there go up by 10. One try per listing each month.','投一次花一段时间和6点精力。被拒会扣6点自尊，但下次投同一家的成功率加10%。每个职位每月只能投一次。')}</p>
+ <div class="list">${JOBS.map((j,i)=>{const l=lacks(j),sent=S.sent.includes(j.id),off=l.length||sent||S.slots<1;return `<div class="job"><div><b>${t(j.n)}</b><p>${t(j.w)}</p><div class="fx">${l.length?l.map(x=>fxs(x,'dn')).join(''):fxs(L(`${odds(j)}% chance`,`成功率${odds(j)}%`),'up')}</div></div>${btn('apply',i,sent?L('Applied','已投'):l.length?L('Not yet','未达标'):S.slots<1?L('No time','没时间'):L('Apply','投简历'),'',off)}</div>`}).join('')}</div>
+ <div class="end">${btn('back',0,L('Back to the month','返回本月'))}</div>`,
+offer:()=>{const j=JOBS[S.offer];return `${when()}<h2 tabindex="-1">${L('You got an offer: ','你拿到录用了：')}${t(j.n)}</h2><p>${L('They want an answer today. It may not be the job you pictured. It may be exactly the one you need.','对方今天就要答复。它也许不是你想象中的工作，但也许正是你需要的那一份。')}</p>
+ <div class="list">${btn('accept',0,L('Accept the job','接受这份工作')+`<span class="fx">${fxs(L('Ends the search','求职到此结束'),'up')}</span>`,'go')}${btn('decline',0,`${L('Turn it down and keep looking','拒绝，继续找')}<span class="fx">${chips({pr:10})}</span>`)}</div>`},
 end:()=>{const j=JOBS.find(j=>j.id===S.end);
- const [t,p]=j?[j.n,j.e]:S.end==='home'?S.atl?['Stuck in Atlanta','The money ran out twice, even with free rent. Your father takes over your bank account and your mother signs you up for a job at the bank. The cat is the only one here who does not ask about your plan.']:['Back to your old bedroom','The money ran out twice, so you pack the flat into nine boxes and fly to Atlanta after all. Your father says nothing about the drawing, all the way from the airport. It is the loudest nothing you have ever heard.']:
-  ['Still looking',S.atl?'No offer yet. You are at your childhood desk at two in the morning, drawing, and there is a plate of cut fruit outside the door. Nobody knocked. You still want to leave. You eat the fruit.':S.gig?'No offer yet. But you know every regular by name, the rent is paid, and there is a sketchbook under the counter. A year ago you could not have said any of that.':'The lease ends and so does the year. No offer yet. You have better work than you had, and you know which doors you walked past.'];
- return `<p class="when">${j?`Hired after ${24+S.m} months`:'After 36 months'}</p><h1 tabindex="-1">${t}</h1><p>${p}${j&&S.atl?' You book a one-way flight back to LA. At the gate your father hands you a bag of oranges and does not know what to say. Neither do you.':''}</p>
- <p>You worked ${S.shifts} ${S.shifts===1?'shift':'shifts'}, heard “no” ${S.no} ${S.no===1?'time':'times'} and swallowed ${S.gulp} points of pride.</p>
- <p class="when">Jobs landed: ${album.length} of ${JOBS.length}</p>${albumHtml()}
- <div class="end">${btn('start',0,'Try another year','go')}${btn('title',0,'Title screen')}</div>`}
+ const [h,p]=j?[t(j.n),t(j.e)]:S.end==='home'?(S.atl?
+  [L('Stuck in Atlanta','困在亚特兰大'),L('The money ran out twice, even with free rent. Your father takes over your bank account and your mother signs you up for a job at the bank. The cat is the only one here who does not ask about your plan.','不用交房租，钱还是花光了两次。你爸接管了你的银行账户，你妈替你报名了银行的工作。这个家里，只有猫不问你有什么打算。')]:
+  [L('Back to your old bedroom','回到小时候的房间'),L('The money ran out twice, so you pack the flat into nine boxes and fly to Atlanta after all. Your father says nothing about the drawing, all the way from the airport. It is the loudest nothing you have ever heard.','钱花光了两次，你把整个家装进九个箱子，最后还是飞回了亚特兰大。从机场回家的一路上，你爸对画画的事只字不提。这是你听过最响亮的沉默。')]):
+  [L('Still looking','还在找'),S.atl?L('No offer yet. You are at your childhood desk at two in the morning, drawing, and there is a plate of cut fruit outside the door. Nobody knocked. You still want to leave. You eat the fruit.','还没有录用通知。凌晨两点，你坐在小时候的书桌前画画，门外放着一盘切好的水果，没有人敲门。你还是想离开。你把水果吃了。'):
+   S.gig?L('No offer yet. But you know every regular by name, the rent is paid, and there is a sketchbook under the counter. A year ago you could not have said any of that.','还没有录用通知。但每位熟客的名字你都叫得出，房租付清了，柜台下面还放着一本速写本。一年前，这些话你一句都说不出来。'):
+   L('The lease ends and so does the year. No offer yet. You have better work than you had, and you know which doors you walked past.','租约到期，这一年也结束了，还没有录用通知。你的作品比以前更好，你也知道自己错过了哪些门。')];
+ return `<p class="when">${j?L(`Hired after ${24+S.m} months`,`失业${24+S.m}个月后入职`):L('After 36 months','36个月之后')}</p><h1 tabindex="-1">${h}</h1><p>${p}${j&&S.atl?L(' You book a one-way flight back to LA. At the gate your father hands you a bag of oranges and does not know what to say. Neither do you.','你订了一张回洛杉矶的单程机票。登机口前，你爸递给你一袋橘子，不知道该说什么。你也不知道。'):''}</p>
+ <p>${L(`You worked ${S.shifts} ${S.shifts===1?'shift':'shifts'}, heard “no” ${S.no} ${S.no===1?'time':'times'} and swallowed ${S.gulp} points of pride.`,`你上了${S.shifts}个班，被拒${S.no}次，咽下了${S.gulp}点自尊。`)}</p>
+ <p class="when">${L(`Jobs landed: ${album.length} of ${JOBS.length}`,`拿到过的工作：${album.length}/${JOBS.length}`)}</p>${albumHtml()}
+ <div class="end">${btn('start',0,L('Try another year','再来一年'),'go')}${btn('title',0,L('Title screen','回到标题'))}</div>`}
 };
 VIEW.bail=VIEW.event;
 
 function render(focus){
- const bar=(n,v,c='')=>`<div><small>${n}</small><span class="n">${v}</span><div class="bar ${c}"><i style="width:${v}%"></i></div></div>`;
- $('hud').innerHTML=`<div><small>Savings</small><span class="n">${cash(S.$)}</span><small>Bills ${cash(S.bills)}</small></div>${bar('Energy',S.en)}${bar('Pride',S.pr,'p')}
- <div class="pips">${['po','to','co'].map(k=>`<div role="img" aria-label="${NAME[k]} ${S[k]} of 8"><span>${NAME[k]}</span>${[1,2,3,4,5,6,7,8].map(i=>`<i class="${i<=S[k]?'on':''}"></i>`).join('')}</div>`).join('')}</div>`;
- $('scene').innerHTML=`<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[S.at]()}${ray()}${S.view==='end'&&S.end!=='home'&&S.end!=='still'?confetti():''}</svg><div id="say" aria-live="polite"><b>Ray</b>${S.say}</div>`;
+ document.documentElement.lang=L('en','zh-CN');document.title=L('Swallow Your Pride','放下身段');
+ $('hud').setAttribute('aria-label',L("Ray's status",'阿瑞的状态'));
+ $('lang').textContent=L('中文','English');$('lang').lang=L('zh-CN','en');
+ const bar=(n,v,c='')=>`<div><small>${t(n)}</small><span class="n">${v}</span><div class="bar ${c}"><i style="width:${v}%"></i></div></div>`;
+ $('hud').innerHTML=`<div><small>${t(NAME.$)}</small><span class="n">${cash(S.$)}</span><small>${L('Bills','账单')} ${cash(S.bills)}</small></div>${bar(NAME.en,S.en)}${bar(NAME.pr,S.pr,'p')}
+ <div class="pips">${['po','to','co'].map(k=>`<div role="img" aria-label="${t(NAME[k])} ${S[k]}/8"><span>${t(NAME[k])}</span>${[1,2,3,4,5,6,7,8].map(i=>`<i class="${i<=S[k]?'on':''}"></i>`).join('')}</div>`).join('')}</div>`;
+ $('art').innerHTML=`<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${BG[S.at]()}${ray()}${S.view==='end'&&S.end!=='home'&&S.end!=='still'?confetti():''}</svg><div id="say" aria-live="polite"><b>${L('Ray','阿瑞')}</b>${t(S.say)}</div>`;
  $('panel').innerHTML=VIEW[S.view]();
  if(focus){const h=$('panel').querySelector('h1,h2');h.focus({preventScroll:true});scrollTo(0,0)}
 }
+$('lang').addEventListener('click',()=>{lang=L('zh','en');try{localStorage.setItem('pride-lang',lang)}catch{}render()});
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;
  const v=S.view,a=b.dataset.arg;DO[b.dataset.do](b.dataset.do==='act'?a:+a);render(true);
  if(v==='plan'&&S.view==='plan'){const again=$(b.id);if(again&&!again.disabled)again.focus({preventScroll:true})}});
 
-const hot=window.claude?.hot, boot=d=>{if(d&&d.view&&VIEW[d.view])S={...fresh(),...d};render()};
+const hot=window.claude?.hot, boot=d=>{if(d&&d.view&&VIEW[d.view]){const {lang:l,...rest}=d;if(l)lang=l;S={...fresh(),...rest}}render()};
 render();
-hot?.snapshot?.(()=>S);
+hot?.snapshot?.(()=>({...S,lang}));
 if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
 }
 </script>
